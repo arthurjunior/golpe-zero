@@ -170,13 +170,17 @@ Assim, **mudar um diálogo não mexe no visual**, e **mudar o visual não mexe n
 
 ## 8. Como funcionam as simulações
 
-Cada fase funciona como um "roteiro em etapas". As etapas ficam em `src/data/` e a
-página apenas percorre a lista, uma a uma.
+Cada fase guarda seus textos em `src/data/`. A **Fase 2** percorre as etapas em
+ordem (uma lista, do começo ao fim). A **Fase 1** funciona como uma **árvore**: cada
+etapa tem um `id` e cada opção diz para onde ir depois — a próxima etapa
+(`proximaEtapa`) ou um **desfecho** (`desfecho`), que encerra a conversa.
 
-**Fase 1 — `src/data/parenteFalso.js`** (3 etapas)
-Cada etapa tem as mensagens recebidas, uma pergunta e as opções de resposta.
-Ao tocar em uma opção, a escolha do usuário e a reação do golpista entram na
-conversa, e o assistente educativo abre explicando o que aquela escolha significa.
+**Fase 1 — `src/data/parenteFalso.js`**
+É uma conversa com um falso parente que chega de um número novo. As escolhas do
+usuário levam a caminhos diferentes (responder sem desconfiar ou pedir confirmação) e
+a três desfechos: o golpe concluído, a confirmação pelo número antigo e a recusa em
+transferir. Ao tocar em uma opção, a escolha do usuário e a reação do golpista entram
+na conversa, e o assistente educativo abre explicando o que aquela escolha significa.
 
 **Fase 2 — `src/data/bancoFalso.js`** (4 etapas)
 Mesma ideia, mas em formato de ligação: o falso atendente fala, e o usuário decide
@@ -206,17 +210,24 @@ Cada opção guarda:
 ```js
 {
   id: 'fazer-pix',                 // identificador único da opção
-  rotulo: 'Fazer o PIX agora',     // texto do botão que o usuário toca
-  mensagemEnviada: 'Já vou fazer o PIX.', // o que aparece como enviado pelo usuário
-  reacao: 'Isso! Manda rápido...', // resposta que o golpista dá em seguida
+  rotulo: 'Aceitar e fazer o Pix', // texto do botão que o usuário toca
+  mensagemEnviada: 'Beleza, vou abrir o banco...', // aparece como enviado pelo usuário
+  reacao: ['Show, fico no aguardo!'], // respostas do golpista (lista de textos)
   tipo: 'risco',                   // 'seguro' | 'risco' | 'atencao'
   orientacao: {
-    titulo: 'Pedido de dinheiro por número novo é sinal de alerta',
-    texto: 'O golpista avisa que trocou de número justamente para...',
-    dica: 'Nunca envie dinheiro para um número novo sem confirmar.',
+    titulo: 'Atenção: o dinheiro foi para uma conta laranja',
+    texto: 'O valor foi enviado para o nome de outra pessoa...',
+    dica: 'Se isso acontecer de verdade: avise o banco imediatamente.',
   },
+  // Para onde a conversa vai depois desta escolha (Fase 1):
+  // - proximaEtapa: 'turno-3'  → continua em outra etapa; OU
+  // - desfecho: { alerta, notificacao, avatarOculto } → encerra a conversa.
 }
 ```
+
+No **desfecho** (Fase 1), os três campos opcionais produzem os efeitos visuais do fim:
+`alerta` (aviso vermelho que substitui o campo de texto), `notificacao` (aviso que
+aparece no topo da tela) e `avatarOculto` (esconde o avatar do contato).
 
 O campo `tipo` define como o **assistente** se apresenta:
 
@@ -272,13 +283,23 @@ Regras importantes:
 
 - **Use um `id` que ainda não exista** na mesma fase (é o que o React usa na lista).
 - Toda opção precisa ter `rotulo`, `mensagemEnviada`, `tipo` e `orientacao`.
-- `reacao` é opcional.
-- Não é preciso criar "caminhos sem volta": todas as opções continuam para a próxima
-  etapa, mantendo a ideia de ensinar sem punir.
+- `reacao` é opcional (na Fase 1, é uma lista com uma ou mais respostas do golpista).
+- Na **Fase 1**, indique o destino da opção com `proximaEtapa` (id da próxima etapa)
+  ou com `desfecho` (objeto que encerra a conversa).
+- Na **Fase 2**, todas as opções continuam para a próxima etapa, mantendo a ideia de
+  ensinar sem punir.
 
-Para **adicionar uma nova situação inteira**, copie um objeto de `ETAPAS` e cole no
-fim da lista. O indicador de progresso (`3 de 3`, `4 de 4`) se ajusta sozinho, pois
-ele conta os itens de `ETAPAS`.
+### Adicionar uma nova etapa (Fase 1)
+
+As etapas da Fase 1 ficam em `ETAPAS`, guardadas por um **id** (não é uma lista):
+
+1. Copie um bloco existente (ex.: `'turno-3'`) e dê a ele um **id novo**.
+2. Aponte uma opção para essa etapa com `proximaEtapa: 'o-id-novo'`.
+3. Ajuste `TOTAL_SITUACOES` se o caminho mais longo passar a ter outro número de decisões.
+
+Para **adicionar uma nova situação inteira na Fase 2**, copie um objeto de `ETAPAS` e
+cole no fim da lista. O indicador de progresso da ligação ("x de y") se ajusta sozinho,
+pois conta os itens de `ETAPAS`.
 
 ---
 
